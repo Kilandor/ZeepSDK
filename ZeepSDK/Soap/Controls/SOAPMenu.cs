@@ -15,7 +15,14 @@ namespace ZeepSDK.Soap.Controls
             this.label = label;
         }
 
-        public SOAPMenu Add(SOAPControl c) { children.Add(c); return this; }
+        public SOAPMenu Add(SOAPControl c)
+        {
+            if (c is SOAPButton button)
+                button.DrawAsMenuItem = true;
+
+            children.Add(c);
+            return this;
+        }
 
         public override IEnumerable<SOAPControl> Children => children;
 

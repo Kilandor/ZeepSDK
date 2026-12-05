@@ -7,12 +7,10 @@ namespace ZeepSDK.Soap.Controls
     internal class SOAPList : SOAPControl
     {
         private List<SOAPControl> children = new List<SOAPControl>();
-        private ImSize size;
 
         public SOAPList(string windowId, string controlId, SOAPEventBus events)
             : base(windowId, controlId, events)
         {
-            size = new ImSize(ImSizeMode.Auto);
         }
 
         public SOAPList Add(SOAPControl c) { children.Add(c); return this; }
@@ -21,7 +19,7 @@ namespace ZeepSDK.Soap.Controls
 
         protected override void DrawControl(ImGui gui)
         {
-            gui.BeginList();
+            gui.BeginList(ResolveSize(gui));
             foreach (var c in children)
                 c.Draw(gui);
             gui.EndList();

@@ -36,6 +36,8 @@ namespace ZeepSDK.Soap
 
         private readonly List<SOAPControl> controls = new List<SOAPControl>();
 
+        private bool hasMenuBar;
+
         public SOAPWindow(
             string windowId,
             string title,
@@ -54,7 +56,25 @@ namespace ZeepSDK.Soap
         public SOAPWindow Add(SOAPControl control)
         {
             controls.Add(control);
+
+            if (!hasMenuBar)
+                hasMenuBar = ContainsMenuBar(control);
+
             return this;
+        }
+
+        private static bool ContainsMenuBar(SOAPControl control)
+        {
+            if (control is SOAPMenuBar)
+                return true;
+
+            foreach (SOAPControl child in control.Children)
+            {
+                if (ContainsMenuBar(child))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -95,7 +115,8 @@ namespace ZeepSDK.Soap
                     windowClosed: null,
                     mouseEntered: null,
                     mouseExited: null,
-                    size: size))
+                    size: size,
+                    flags: hasMenuBar ? ImWindowFlag.HasMenuBar : ImWindowFlag.None))
                 return;
 
             // No Scrollable() here. Wrapping the whole window's content in one produced

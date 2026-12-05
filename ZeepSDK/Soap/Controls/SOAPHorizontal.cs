@@ -30,7 +30,7 @@ namespace ZeepSDK.Soap.Controls
 
         protected override void DrawControl(ImGui gui)
         {
-            gui.BeginHorizontal();
+            gui.BeginHorizontal(Width, Height);
             foreach (var c in children)
                 c.Draw(gui);
             gui.EndHorizontal();
