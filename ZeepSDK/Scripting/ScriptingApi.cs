@@ -149,6 +149,11 @@ public static class ScriptingApi
             logger.LogError($"An error occured trying to load a lua script. {ex.DecoratedMessage}");
             return null;
         }
+        catch (FileNotFoundException ex)
+        {
+            logger.LogError(ex.Message);
+            return null;
+        }
         catch (Exception ex)
         {
             logger.LogError($"An error occured trying to load a lua script.");
@@ -164,7 +169,7 @@ public static class ScriptingApi
     /// <returns>Zua instance if successful, null if either already loaded, or an error occured</returns>
     public static Zua LoadLuaByName(string name)
     {
-        EnsureScriptIndex();
+        RefreshLuaScriptIndex();
         if (scriptIndex == null)
             return null;
         if (scriptIndex.TryResolve(name, out string path, out string error))
@@ -206,14 +211,32 @@ public static class ScriptingApi
     /// <param name="name">The name of the file to search for, excluding the extension</param>
     public static bool UnloadLuaByName(string name)
     {
-        EnsureScriptIndex();
-        if (scriptIndex == null)
+        if (string.IsNullOrWhiteSpace(name) ||
+            !string.Equals(Path.GetFileName(name), name, StringComparison.Ordinal) ||
+            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            logger.LogError("Lua script name must be a literal filename without a path.");
             return false;
-        if (scriptIndex.TryResolve(name, out string path, out string error))
-            return UnloadLuaByPath(path);
+        }
 
-        logger.LogError(error);
-        return false;
+        List<string> matches = loadedScripts.Keys
+            .Where(x => string.Equals(
+                Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (matches.Count == 0)
+        {
+            logger.LogError($"No loaded Lua script named '{name}' was found.");
+            return false;
+        }
+
+        if (matches.Count > 1)
+        {
+            logger.LogError($"Lua script name '{name}' is ambiguous.");
+            return false;
+        }
+
+        return UnloadLuaByPath(matches[0]);
     }
 
     /// <summary>
@@ -232,14 +255,6 @@ public static class ScriptingApi
             scriptIndex = null;
             logger.LogError($"Failed to refresh Lua script index: {ex}");
         }
-    }
-
-    private static void EnsureScriptIndex()
-    {
-        if (scriptIndex != null)
-            return;
-
-        RefreshLuaScriptIndex();
     }
 
     internal static void UnloadZua(Zua zua)
