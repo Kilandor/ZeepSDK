@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+
+reviews:
+  # Don't write the high-level summary into the PR description.
+  high_level_summary: false
+
+  # Only review files inside the ZeepSDK/ project folder.
+  # Inclusion-only filters mean everything else (ZeepSDK.Tests/, docs/, scripts/, ...) is skipped.
+  path_filters:
+    - "ZeepSDK/**"
+
+  auto_review:
+    enabled: true
