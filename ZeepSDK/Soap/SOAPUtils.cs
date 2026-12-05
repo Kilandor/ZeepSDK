@@ -32,6 +32,8 @@ namespace ZeepSDK.Soap
 
             var window = new SOAPWindow(windowId, title, wantsCursor, width, height);
 
+            controlsBuilt = 0;
+
             var controlsDyn = windowTable.Get("controls");
             if (controlsDyn.Type != DataType.Table)
                 throw new ScriptRuntimeException($"SOAP window '{windowId}': 'controls' must be a table");
@@ -52,7 +54,18 @@ namespace ZeepSDK.Soap
         // ==================================================
         private const int MaxNestingDepth = 32;
 
+        /// <summary>
+        /// Total controls one window may build. The depth cap bounds how deep a
+        /// description goes, not how much it expands: a child table referenced twice is
+        /// built twice, so 32 levels of two shared children is 2^32 controls from a
+        /// description of 32 tables. Lua's instruction budget cannot interrupt that,
+        /// because building a window is a single call into C#.
+        /// </summary>
+        private const int MaxControlsPerWindow = 4096;
+
         private static readonly HashSet<Table> activeBranch = new HashSet<Table>();
+
+        private static int controlsBuilt;
 
         public static SOAPControl BuildControlFromTable(string windowId, Table controlTable, SOAPEventBus eventBus)
         {
@@ -67,6 +80,9 @@ namespace ZeepSDK.Soap
             {
                 if (activeBranch.Count > MaxNestingDepth)
                     throw new ScriptRuntimeException($"SOAP: controls nested more than {MaxNestingDepth} deep");
+
+                if (++controlsBuilt > MaxControlsPerWindow)
+                    throw new ScriptRuntimeException($"SOAP: a window cannot hold more than {MaxControlsPerWindow} controls");
 
                 return BuildControlAndApplyShared(windowId, controlTable, eventBus);
             }
