@@ -85,10 +85,10 @@ namespace ZeepSDK
 
         private void OnDestroy()
         {
-            SoapApi.Shutdown();
             SettingsApi.Shutdown();
             ControlsApi.Shutdown();
             ScriptingApi.Shutdown();
+            SoapApi.Shutdown();
             CrashlyticsApi.Shutdown();
             UIApi.Shutdown();
             PhotoModeApi.Shutdown();

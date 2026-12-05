@@ -1,5 +1,6 @@
 using Imui.Controls;
 using System;
+using System.Collections.Generic;
 using MoonSharp.Interpreter;
 using UnityEngine;
 using ZeepSDK.Soap.Controls;
@@ -49,12 +50,34 @@ namespace ZeepSDK.Soap
         // ==================================================
         // Control factory
         // ==================================================
+        private const int MaxNestingDepth = 32;
+
+        private static readonly HashSet<Table> activeBranch = new HashSet<Table>();
+
         public static SOAPControl BuildControlFromTable(string windowId, Table controlTable, SOAPEventBus eventBus)
         {
             if (string.IsNullOrEmpty(windowId)) throw new ArgumentException("windowId is null/empty", nameof(windowId));
             if (controlTable == null) throw new ArgumentNullException(nameof(controlTable));
             if (eventBus == null) throw new ArgumentNullException(nameof(eventBus));
 
+            if (!activeBranch.Add(controlTable))
+                throw new ScriptRuntimeException("SOAP: a control cannot contain itself");
+
+            try
+            {
+                if (activeBranch.Count > MaxNestingDepth)
+                    throw new ScriptRuntimeException($"SOAP: controls nested more than {MaxNestingDepth} deep");
+
+                return BuildControlAndApplyShared(windowId, controlTable, eventBus);
+            }
+            finally
+            {
+                activeBranch.Remove(controlTable);
+            }
+        }
+
+        private static SOAPControl BuildControlAndApplyShared(string windowId, Table controlTable, SOAPEventBus eventBus)
+        {
             string type = RequireString(controlTable, "type");
             SOAPControl control = BuildControlOfType(type, windowId, controlTable, eventBus);
 
@@ -436,11 +459,11 @@ namespace ZeepSDK.Soap
         // Value marshalling for SOAP.Set / SOAP.Get
         // ==================================================
 
-        public static float RequireNumber(DynValue v, string controlId)
+        public static double RequireNumber(DynValue v, string controlId)
         {
             if (v.Type != DataType.Number)
                 throw new ScriptRuntimeException($"SOAP: value for '{controlId}' must be a number");
-            return (float)v.Number;
+            return v.Number;
         }
 
         public static Color RequireColorValue(DynValue v, string controlId)
@@ -620,15 +643,18 @@ namespace ZeepSDK.Soap
             float r = ReadNumber2(t, "r", null, 1, 1);
             float g = ReadNumber2(t, "g", null, 2, 1);
             float b = ReadNumber2(t, "b", null, 3, 1);
-            float a = ReadNumber2(t, "a", null, 4, 1);
+            float a = ReadNumber2(t, "a", null, 4, float.NaN);
+
+            bool hasAlpha = !float.IsNaN(a);
 
             // Allow 0..255 too
-            if (r > 1f || g > 1f || b > 1f || a > 1f)
+            if (r > 1f || g > 1f || b > 1f || (hasAlpha && a > 1f))
             {
-                r /= 255f; g /= 255f; b /= 255f; a /= 255f;
+                r /= 255f; g /= 255f; b /= 255f;
+                if (hasAlpha) a /= 255f;
             }
 
-            return new Color(r, g, b, a);
+            return new Color(r, g, b, hasAlpha ? a : 1f);
         }
 
         private static float ReadNumber2(Table t, string keyA, string keyB, int index, float defaultValue)

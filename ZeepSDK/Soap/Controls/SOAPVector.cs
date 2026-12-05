@@ -45,14 +45,14 @@ namespace ZeepSDK.Soap.Controls
 
             if (changed)
             {
-                var value = components switch
+                v4 = components switch
                 {
                     2 => new Vector4(v2.x, v2.y, 0, 0),
                     3 => new Vector4(v3.x, v3.y, v3.z, 0),
                     _ => v4
                 };
 
-                events.Emit(new SOAPEvent(windowId, ControlId, SOAPEventType.ValueChanged, value));
+                events.Emit(new SOAPEvent(windowId, ControlId, SOAPEventType.ValueChanged, v4));
             }
         }
     }

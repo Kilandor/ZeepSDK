@@ -86,15 +86,22 @@ namespace ZeepSDK.Soap
             // finally, not catch: an exception still propagates to ZeepGUI exactly as
             // it would from any other drawer, but it cannot leave the cursor hidden or
             // the level editor's mouse block held.
+            int drawn = 0;
+
             try
             {
-                for (int i = 0; i < snapshot.Length; i++)
+                for (; drawn < snapshot.Length; drawn++)
                 {
-                    snapshot[i].Draw(gui);
+                    snapshot[drawn].Draw(gui);
                 }
             }
             finally
             {
+                for (int i = drawn; i < snapshot.Length; i++)
+                {
+                    snapshot[i].MouseOver = false;
+                }
+
                 UpdateInputBlock();
                 UpdateCursorState();
             }

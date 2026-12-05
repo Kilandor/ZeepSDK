@@ -44,7 +44,7 @@ namespace ZeepSDK.Soap
 
         private void Implementation(string windowId)
         {
-            var window = SoapApi.Service.WindowManager.Get(windowId);
+            var window = SoapApi.Service?.WindowManager?.Get(windowId);
             if (window != null)
                 window.Open = true;
         }
@@ -62,7 +62,7 @@ namespace ZeepSDK.Soap
 
         private void Implementation(string windowId)
         {
-            var window = SoapApi.Service.WindowManager.Get(windowId);
+            var window = SoapApi.Service?.WindowManager?.Get(windowId);
             if (window != null)
                 window.Open = false;
         }
@@ -80,7 +80,7 @@ namespace ZeepSDK.Soap
 
         private void Implementation(string windowId)
         {
-            var window = SoapApi.Service.WindowManager.Get(windowId);
+            var window = SoapApi.Service?.WindowManager?.Get(windowId);
             if (window != null)
                 window.Open = !window.Open;
         }
@@ -102,7 +102,7 @@ namespace ZeepSDK.Soap
             if (string.IsNullOrEmpty(windowId))
                 return;
 
-            SoapApi.Service.WindowManager.Remove(windowId);
+            SoapApi.Service?.WindowManager?.Remove(windowId);
         }
     }
 
@@ -154,7 +154,11 @@ namespace ZeepSDK.Soap
         /// </summary>
         public static SOAPControl Resolve(string windowId, string controlId)
         {
-            SOAPWindow window = SoapApi.Service.WindowManager.Get(windowId);
+            SOAPWindowManager manager = SoapApi.Service?.WindowManager;
+            if (manager == null)
+                return null;
+
+            SOAPWindow window = manager.Get(windowId);
             if (window == null)
             {
                 Logger.LogWarning($"SOAP window '{windowId}' not found.");
