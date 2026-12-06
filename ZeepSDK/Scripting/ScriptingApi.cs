@@ -211,18 +211,13 @@ public static class ScriptingApi
     /// <param name="name">The name of the file to search for, excluding the extension</param>
     public static bool UnloadLuaByName(string name)
     {
-        if (string.IsNullOrWhiteSpace(name) ||
-            !string.Equals(Path.GetFileName(name), name, StringComparison.Ordinal) ||
-            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        List<string> matches = FindLoadedByName(name);
+
+        if (matches == null)
         {
             logger.LogError("Lua script name must be a literal filename without a path.");
             return false;
         }
-
-        List<string> matches = loadedScripts.Keys
-            .Where(x => string.Equals(
-                Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase))
-            .ToList();
 
         if (matches.Count == 0)
         {
@@ -238,6 +233,58 @@ public static class ScriptingApi
 
         return UnloadLuaByPath(matches[0]);
     }
+
+    /// <summary>
+    /// Reloads a lua script by name, preferring the path it is already loaded from
+    /// </summary>
+    /// <param name="name">The name of the file to search for, excluding the extension</param>
+    public static bool ReloadLuaByName(string name)
+    {
+        List<string> matches = FindLoadedByName(name);
+
+        if (matches == null)
+        {
+            logger.LogError("Lua script name must be a literal filename without a path.");
+            return false;
+        }
+
+        if (matches.Count > 1)
+        {
+            logger.LogError($"Lua script name '{name}' is ambiguous.");
+            return false;
+        }
+
+        if (matches.Count == 0)
+            return LoadLuaByName(name) != null;
+
+        string path = matches[0];
+        UnloadLuaByPath(path);
+
+        if (File.Exists(path))
+            return LoadLuaByPath(path) != null;
+
+        return LoadLuaByName(name) != null;
+    }
+
+    /// <summary>
+    /// Every path of a loaded script whose file name matches, or null when the name
+    /// itself cannot be used.
+    /// </summary>
+    private static List<string> FindLoadedByName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) ||
+            !string.Equals(Path.GetFileName(name), name, StringComparison.Ordinal) ||
+            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return null;
+        }
+
+        return loadedScripts.Keys
+            .Where(x => string.Equals(
+                Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
 
     /// <summary>
     /// Rebuilds the cached index used by name-based Lua load and unload operations.
