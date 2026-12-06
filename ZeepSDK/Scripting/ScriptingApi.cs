@@ -206,7 +206,7 @@ public static class ScriptingApi
     }
 
     /// <summary>
-    /// Unloads a lua script by name, searching for a matching file in the plugins folder
+    /// Unloads a lua script by name, searching the loaded scripts in the plugins folder
     /// </summary>
     /// <param name="name">The name of the file to search for, excluding the extension</param>
     public static bool UnloadLuaByName(string name)
@@ -235,7 +235,8 @@ public static class ScriptingApi
     }
 
     /// <summary>
-    /// Reloads a lua script by name, preferring the path it is already loaded from
+    /// Reloads a lua script by name, preferring the path in the plugins folder it is
+    /// already loaded from
     /// </summary>
     /// <param name="name">The name of the file to search for, excluding the extension</param>
     public static bool ReloadLuaByName(string name)
@@ -267,8 +268,10 @@ public static class ScriptingApi
     }
 
     /// <summary>
-    /// Every path of a loaded script whose file name matches, or null when the name
-    /// itself cannot be used.
+    /// Every path of a loaded script in the plugins folder whose file name matches, or
+    /// null when the name itself cannot be used. Scripts loaded from elsewhere, which
+    /// only a mod can do, are left out: loading by name cannot reach them, so unloading
+    /// by name would be a one way door.
     /// </summary>
     private static List<string> FindLoadedByName(string name)
     {
@@ -280,11 +283,29 @@ public static class ScriptingApi
         }
 
         return loadedScripts.Keys
+            .Where(IsInPluginPath)
             .Where(x => string.Equals(
                 Path.GetFileNameWithoutExtension(x), name, StringComparison.OrdinalIgnoreCase))
             .ToList();
     }
 
+    private static bool IsInPluginPath(string canonicalPath)
+    {
+        string root;
+        try
+        {
+            root = Path.GetFullPath(Paths.PluginPath);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        if (root[root.Length - 1] != Path.DirectorySeparatorChar)
+            root += Path.DirectorySeparatorChar;
+
+        return canonicalPath.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Rebuilds the cached index used by name-based Lua load and unload operations.
